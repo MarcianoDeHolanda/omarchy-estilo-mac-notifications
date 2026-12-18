@@ -7,9 +7,10 @@
   "edit": "Editar",
   "actionFailed": "No se pudo abrir la captura.",
   "dismiss": "Cerrar notificación",
-  "collapse": "Contraer pila",
   "more": {
     "one": "Ver %1 notificación más",
     "other": "Ver %1 notificaciones más"
-  }
+  },
+  "showLess": "Ver menos",
+  "stackCount": "%1 más"
 }

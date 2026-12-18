@@ -7,9 +7,10 @@
   "edit": "Edit",
   "actionFailed": "The screenshot could not be opened.",
   "dismiss": "Dismiss notification",
-  "collapse": "Collapse stack",
   "more": {
     "one": "Show %1 more notification",
     "other": "Show %1 more notifications"
-  }
+  },
+  "showLess": "Show less",
+  "stackCount": "%1 more"
 }

@@ -1,0 +1,180 @@
+// Based on Omarchy's PopupCard, with a translucent notification surface.
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import qs.Commons as Commons
+import qs.Ui as Ui
+
+PopupWindow {
+  id: root
+
+  required property Item anchorItem
+  required property var bar
+  property var owner: null
+  property int margin: Commons.Style.gapsOut
+  readonly property var spacingTokens: Commons.Style.spacing
+  readonly property var popupPalette: Commons.Color.popups
+  property int padding: spacingTokens.popupPadding
+  property int contentWidth: Commons.Style.space(280)
+  property int contentHeight: Commons.Style.space(200)
+  readonly property var borderSpec: Commons.Border.flat(Commons.Util.alpha(root.popupPalette.text, 0.20), 1)
+  property bool open: false
+
+  readonly property var coordinatorKey: owner || root
+  readonly property var anchorWindow: anchorItem ? anchorItem.QsWindow.window : null
+  readonly property var popupScreen: anchorWindow ? anchorWindow.screen : null
+  readonly property real screenW: popupScreen ? popupScreen.width : 0
+  readonly property real screenH: popupScreen ? popupScreen.height : 0
+  // Thickness of the painted bar strip on this screen, notch floor
+  // included. The bar window's size trails the strip while it settles into
+  // a new edge or thickness, so the window can lag the bar.
+  readonly property real barThickness: !bar ? 0
+    : (typeof bar.barSizeFor === "function" && popupScreen ? bar.barSizeFor(popupScreen.name) : bar.barSize)
+  readonly property real availableCardWidth: screenW > 0
+    ? Math.max(120, screenW - ((bar && (bar.position === "left" || bar.position === "right")) ? barThickness : 0) - root.margin * 2)
+    : 0
+  readonly property real availableCardHeight: screenH > 0
+    ? Math.max(120, screenH - ((bar && (bar.position === "top" || bar.position === "bottom")) ? barThickness : 0) - root.margin * 2)
+    : 0
+  readonly property real verticalContentInset: padding * 2 + Commons.Border.top(borderSpec) + Commons.Border.bottom(borderSpec)
+
+  function fittedContentWidth(width, cap) {
+    var desired = Math.max(1, Number(width) || 1)
+    var maxWidth = root.availableCardWidth > 0 ? root.availableCardWidth : desired
+    if (cap !== undefined && Number(cap) > 0) maxWidth = Math.min(maxWidth, Number(cap))
+    return Math.round(Math.min(desired, maxWidth))
+  }
+
+  function fittedContentHeight(implicitHeight, cap) {
+    var desired = Math.max(root.verticalContentInset, (Number(implicitHeight) || 0) + root.verticalContentInset)
+    var maxHeight = root.availableCardHeight > 0 ? root.availableCardHeight : desired
+    if (cap !== undefined && Number(cap) > 0) maxHeight = Math.min(maxHeight, Number(cap))
+    return Math.round(Math.min(desired, maxHeight))
+  }
+
+  function close() {
+    if (owner && "close" in owner) owner.close()
+    else root.open = false
+  }
+
+  default property alias cardChildren: contentHolder.children
+
+  visible: open || card.opacity > 0
+  color: "transparent"
+  // A closing card stays mapped until its fade ends; it must not take clicks
+  // meant for the bar underneath while it does.
+  mask: Region { item: root.open ? card : null }
+  implicitWidth: contentWidth
+  implicitHeight: contentHeight
+
+  onOpenChanged: {
+    if (!bar) return
+    if (open) bar.requestPopout(coordinatorKey)
+    else if (bar.activePopout === coordinatorKey) bar.releasePopout(coordinatorKey)
+  }
+
+  // Outside-click dismissal via Hyprland's focus grab. While `active`, input
+  // is routed only to the listed windows; clicking anywhere else clears the
+  // grab and closes the popup.
+  HyprlandFocusGrab {
+    active: root.open
+    windows: root.anchorWindow ? [root, root.anchorWindow] : [root]
+    onCleared: root.close()
+  }
+
+  anchor {
+    window: anchorItem ? anchorItem.QsWindow.window : null
+    // Quickshell exposes these QFlags as enum values at runtime.
+    // qmllint disable incompatible-type
+    adjustment: PopupAdjustment.Slide
+    edges: Edges.Top | Edges.Left
+    gravity: Edges.Bottom | Edges.Right
+    // qmllint enable incompatible-type
+    rect.width: 1
+    rect.height: 1
+
+    onAnchoring: {
+      if (!root.anchorItem || !root.bar) return
+
+      var target = root.anchorItem
+      var popupWidth = root.implicitWidth
+      var popupHeight = root.implicitHeight
+      var localX = target.width / 2 - popupWidth / 2
+      var localY = target.height + root.margin
+
+      if (root.bar.position === "bottom") {
+        localY = -popupHeight - root.margin
+      } else if (root.bar.position === "left") {
+        localX = target.width + root.margin
+        localY = target.height / 2 - popupHeight / 2
+      } else if (root.bar.position === "right") {
+        localX = -popupWidth - root.margin
+        localY = target.height / 2 - popupHeight / 2
+      }
+
+      const window = root.anchorWindow
+      if (!window) return
+
+      var point = window.contentItem.mapFromItem(target, localX, localY)
+
+      if (root.bar.position === "top" || root.bar.position === "bottom") {
+        point.x = Math.max(root.margin, Math.min(point.x, window.width - popupWidth - root.margin))
+      } else {
+        point.y = Math.max(root.margin, Math.min(point.y, window.height - popupHeight - root.margin))
+      }
+
+      // qmllint disable unresolved-type
+      root.anchor.rect.x = Math.round(point.x)
+      root.anchor.rect.y = Math.round(point.y)
+      // qmllint enable unresolved-type
+    }
+  }
+
+  Ui.BorderSurface {
+    id: card
+    anchors.fill: parent
+    color: {
+      const background = root.popupPalette.background
+      return Qt.rgba(background.r, background.g, background.b, 0.59)
+    }
+    borderSpec: root.borderSpec
+    padding: root.padding
+    radius: Commons.Style.space(23)
+
+    // The panel settles from the bar edge while fading in.
+    property real shown: root.open ? 1 : 0
+    Behavior on shown {
+      id: showing
+      NumberAnimation {
+        duration: Commons.Style.duration(showing.targetValue > 0 ? 180 : 120)
+        easing.type: Easing.Bezier
+        easing.bezierCurve: Commons.Style.easeOut
+      }
+    }
+    opacity: shown
+    scale: 0.98 + 0.02 * shown
+    transform: Translate {
+      readonly property real distance: (1 - card.shown) * Commons.Style.space(16)
+      x: root.bar?.position === "left" ? -distance : root.bar?.position === "right" ? distance : 0
+      y: !root.bar || root.bar.position === "top" ? -distance : root.bar.position === "bottom" ? distance : 0
+    }
+    transformOrigin: !root.bar || root.bar.position === "top" ? Item.Top
+      : root.bar.position === "bottom" ? Item.Bottom
+      : root.bar.position === "left" ? Item.Left : Item.Right
+
+    Item {
+      id: contentHolder
+      anchors.fill: parent
+      // Right-to-left languages read the card mirrored; the card itself
+      // stays where the bar puts it.
+      LayoutMirroring.enabled: Commons.I18n.rightToLeft
+      LayoutMirroring.childrenInherit: true
+      anchors.topMargin: card.contentTopInset
+      anchors.rightMargin: card.contentRightInset
+      anchors.bottomMargin: card.contentBottomInset
+      anchors.leftMargin: card.contentLeftInset
+    }
+  }
+}

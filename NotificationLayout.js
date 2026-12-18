@@ -4,7 +4,7 @@
 
 // Collapsed geometry.
 var PEEK = 10          // px each card behind the front one drops
-var SHRINK = 0.035     // and the scale it loses
+var INSET = 6          // px removed from each side of a backing card
 var VISIBLE = 3        // cards drawn before the rest just fade out
 var FADE = 0.55        // opacity of the last drawn card in a collapsed deck
 
@@ -14,12 +14,14 @@ function groupKeyFor(row) {
 
 // Rows are newest-first. Returns:
 //   decks:      [{ key, rows: [row...] }] in display order, newest deck first
-//   placements: { rowKey: { y, height, width, scale, opacity, z, front, hidden } }
+//   placements: { rowKey: { y, height, width, inset, opacity, z, front, hidden } }
 //   height:     total height the deck area occupies
 //   width:      widest visible card in the deck area
 function compute(rows, opts) {
   var expanded = !!opts.expanded
   var gap = opts.gap || 6
+  var peek = opts.peek || PEEK
+  var inset = opts.inset || INSET
   var deckGap = opts.deckGap || 12
   var heightOf = opts.heightOf || function() { return 76 }
   var widthOf = opts.widthOf || function() { return 380 }
@@ -51,18 +53,19 @@ function compute(rows, opts) {
         var height = heightOf(item.key)
         var width = widthOf(item.key)
         placements[item.key] = {
-          y: y, scale: 1, opacity: 1, z: 1000 - r, front: r === 0,
+          y: y, inset: 0, opacity: 1, z: 1000 - r, front: r === 0,
           hidden: false, height: height, width: width
         }
         if (width > maxWidth) maxWidth = width
         y += height + gap
       } else {
         var drawn = r < VISIBLE
+        var depth = Math.min(r, VISIBLE - 1)
         placements[item.key] = {
           height: frontHeight,
           width: frontWidth,
-          y: deckTop + r * PEEK,
-          scale: Math.max(0.7, 1 - r * SHRINK),
+          y: deckTop + depth * peek,
+          inset: depth * inset,
           opacity: r === 0 ? 1 : (drawn ? (r === VISIBLE - 1 ? FADE : 0.85) : 0),
           z: 1000 - r,
           front: r === 0,
@@ -72,7 +75,7 @@ function compute(rows, opts) {
       }
     }
 
-    if (!open) y = deckTop + frontHeight + Math.min(items.length - 1, VISIBLE - 1) * PEEK
+    if (!open) y = deckTop + frontHeight + Math.min(items.length - 1, VISIBLE - 1) * peek
     else y -= gap
 
     if (k < decks.length - 1) y += deckGap
