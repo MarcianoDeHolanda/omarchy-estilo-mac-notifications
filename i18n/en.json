@@ -1,0 +1,15 @@
+{
+  "tooltip": "Notification history",
+  "title": "Notifications",
+  "clearAll": "Clear all",
+  "empty": "No recent notifications.",
+  "open": "Open",
+  "edit": "Edit",
+  "actionFailed": "The screenshot could not be opened.",
+  "dismiss": "Dismiss notification",
+  "collapse": "Collapse stack",
+  "more": {
+    "one": "Show %1 more notification",
+    "other": "Show %1 more notifications"
+  }
+}

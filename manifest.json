@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "notta.estilo-mac-notifications",
+  "name": "Estilo Mac Notifications",
+  "version": "1.0.0",
+  "author": "MarcianoDeHolanda",
+  "description": "A bar widget that shows recent Omarchy notifications in expandable groups.",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "NotificationHistory.qml"
+  },
+  "barWidget": {
+    "displayName": "Estilo Mac Notifications",
+    "description": "A bar widget that shows recent Omarchy notifications in expandable groups.",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

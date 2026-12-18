@@ -1,0 +1,15 @@
+{
+  "tooltip": "Historial de notificaciones",
+  "title": "Notificaciones",
+  "clearAll": "Borrar todas",
+  "empty": "No hay notificaciones recientes.",
+  "open": "Abrir",
+  "edit": "Editar",
+  "actionFailed": "No se pudo abrir la captura.",
+  "dismiss": "Cerrar notificación",
+  "collapse": "Contraer pila",
+  "more": {
+    "one": "Ver %1 notificación más",
+    "other": "Ver %1 notificaciones más"
+  }
+}
