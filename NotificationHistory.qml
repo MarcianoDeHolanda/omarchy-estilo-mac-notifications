@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
@@ -7,13 +9,13 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "History.js" as History
-import "/usr/share/omarchy/shell/plugins/notifications/Layout.js" as NotificationLayout
+import "NotificationLayout.js" as NotificationLayout
 
 BarWidget {
   id: root
   moduleName: "notta.estilo-mac-notifications"
-  implicitWidth: button.implicitWidth
-  implicitHeight: button.implicitHeight
+  implicitWidth: root.vertical ? root.barSize : button.implicitWidth
+  implicitHeight: root.vertical ? button.implicitHeight : root.barSize
 
   readonly property string stateDir: Quickshell.env("HOME") + "/.local/state/omarchy/notifications"
   property bool popupOpen: false
@@ -120,7 +122,7 @@ BarWidget {
     }
   }
 
-  Translations {
+  Commons.Translations {
     id: strings
     directory: Qt.resolvedUrl("i18n")
   }
